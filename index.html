@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiQXR0ZW5kYW5jZSBQcm8iLCJzaG9ydF9uYW1lIjoiQXR0ZW5kIiwic3RhcnRfdXJsIjoiL2luZGV4Lmh0bWwiLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsInRoZW1lX2NvbG9yIjoiIzAwN2JmZiIsImljb25zIjpbeyJzcmMiOiJodHRwczovL3BsYWNlaG9sZC5pdC8xOTIvcG5nIiwic2l6ZXMiOiIxOTJ4MTkyIiwidHlwZSI6ImltYWdlL3BuZyJ9XX0=">
+    <style>
+        body {
+            background: #f0edcc;
+            color: #111827;
+            transition: background 0.5s ease, color 0.5s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        .dark body {
+            background: linear-gradient(to bottom, #064e3b, #022c22);
+            color: #f3f4f6;
+        }
+        .dark input, .dark select, .dark textarea {
+            background: #4b5563;
+            color: #f3f4f6;
+            border-color: #6b7280;
+            transition: all 0.3s ease;
+        }
+        .dark table {
+            background: #374151;
+        }
+        .dark th {
+            background: #4b5563;
+        }
+        .dark .hero {
+            background: url('https://source.unsplash.com/random/1200x400/?dark-office') center/cover no-repeat;
+        }
+        .hero {
+            background: url('https://source.unsplash.com/random/1200x400/?office') center/cover no-repeat;
+            position: relative;
+            color: #1f2937;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.7);
+            z-index: 1;
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        .animate-in {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .chart-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        .dark .chart-container {
+            background: #374151;
+        }
+        button {
+            transition: transform 0.3s ease;
+            border-radius: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 1rem;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            border-radius: 12px;
+        }
+        .spinner {
+            display: none;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #059669;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .notification {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            max-width: 300px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .notification.success {
+            background: #10b981;
+            color: white;
+        }
+        .notification.error {
+            background: #ef4444;
+            color: white;
+        }
+        .table-header {
+            background: #e5e7eb;
+            transition: background 0.3s ease;
+        }
+        .dark .table-header {
+            background: #4b5563;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .dark .card {
+            background: #374151;
+        }
+        .card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+        .status-pending {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+        .status-approved {
+            color: #10b981;
+            font-weight: bold;
+        }
+        .status-rejected {
+            color: #ef4444;
+            font-weight: bold;
+        }
+        .status-open {
+            color: #059669;
+            font-weight: bold;
+        }
+        .status-resolved {
+            color: #10b981;
+            font-weight: bold;
+        }
+        /* Sidebar Styles */
+        #sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 280px;
+            background: #02343f;
+            color: #e5e7eb;
+            padding: 3rem 1.5rem;
+            transform: translateX(-100%) scale(0.95);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), scale 0.4s ease;
+            z-index: 20;
+            box-shadow: 6px 0 16px rgba(0,0,0,0.3);
+            border-top-right-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+        #sidebar.visible {
+            transform: translateX(0) scale(1);
+        }
+        #sidebar button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 1.2rem;
+            color: white;
+            padding: 1.2rem 1.5rem;
+            border-radius: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1.1rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        #sidebar button:hover {
+            transform: scale(1.03);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+        }
+        #home-btn {
+            background: linear-gradient(to right, #34d399, #059669);
+        }
+        #dashboard-btn {
+            background: #059669;
+        }
+        #reports-btn {
+            background: #047857;
+        }
+        .main-content {
+            margin-left: 0;
+            transition: margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .main-content.shifted {
+            margin-left: 280px;
+        }
+        #toggle-sidebar {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            background: #02343f;
+            color: white;
+            padding: 0.75rem;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            z-index: 30;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        #toggle-sidebar:hover {
+            transform: rotate(90deg) scale(1.1);
+            background: #011f27;
+        }
+        /* Enhanced Login and Signup Styles */
+        #login-section, #signup-section {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            padding: 2rem;
+            max-width: 400px;
+            margin: 4rem auto;
+            transition: transform 0.3s ease;
+        }
+        .dark #login-section, .dark #signup-section {
+            background: #374151;
+        }
+        #login-section:hover, #signup-section:hover {
+            transform: scale(1.05);
+        }
+        #login-form input, #signup-form input, #signup-form select, #signup-form textarea {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        #login-form input:focus, #signup-form input:focus, #signup-form select:focus, #signup-form textarea:focus {
+            transform: scale(1.02);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #login-form button, #signup-form button {
+            background: #059669;
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #login-form button:hover, #signup-form button:hover {
+            background: #10b981;
+            transform: scale(1.05) translateY(-2px);
+        }
+        /* Button Styles Consistency */
+        .btn-primary {
+            background: #059669;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #10b981;
+        }
+        .btn-secondary {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #2563eb;
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+        .btn-warning:hover {
+            background: #d97706;
+        }
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            text-align: left;
+            transition: background 0.3s ease;
+        }
+        .dark th, .dark td {
+            border-color: #4b5563;
+        }
+        th {
+            background: #e5e7eb;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .dark th {
+            background: #4b5563;
+        }
+        tr:hover {
+            background: #f3f4f6;
+        }
+        .dark tr:hover {
+            background: #4b5563;
+        }
+        /* Fix for hidden classes */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <div id="notification" class="notification hidden"></div>
+    <button id="toggle-sidebar" class="fixed" onclick="toggleSidebar()">≡</button>
+    <nav id="sidebar">
+        <div class="flex flex-col">
+            <button id="home-btn" class="btn-primary" onclick="showSection('home')">Home</button>
+            <button id="dashboard-btn" class="btn-primary" onclick="showSection('dashboard')">Dashboard</button>
+            <button id="reports-btn" class="btn-primary" onclick="showSection('reports')">Reports</button>
+            <button id="user-mgmt-btn" class="btn-primary" onclick="showSection('user-management')">User Management</button>
+            <!-- <button class="btn-primary" onclick="showSection('vacations')">Vacations</button>
+            <button class="btn-primary" onclick="showSection('complaints')">Complaints</button>
+            <button class="btn-primary" onclick="showSection('settings')">Settings</button>
+            <button id="integrations-btn" class="btn-primary" onclick="showSection('integrations')">Integrations</button>
+            <button id="subscription-btn" class="btn-primary" onclick="showSection('subscription')">Subscription</button>
+            <button class="btn-danger" onclick="logout()">Logout</button> -->
+        </div>
+    </nav>
+    <main class="main-content">
+        <section id="home" class="hero p-16 text-center">
+            <div class="hero-content max-w-4xl mx-auto">
+                <h1 class="text-5xl font-bold mb-6 animate-bounce">Employee Attendance Pro</h1>
+                <h2 class="text-4xl font-bold mb-4">Welcome to Attendance Pro</h2>
+                <p class="text-xl mb-6 font-medium">Effortlessly track employee attendance with real-time monitoring, advanced analytics, and seamless HR integrations.</p>
+                <button class="btn-primary px-6 py-3 rounded-lg font-medium" onclick="showSection('signup-section')">Get Started</button>
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h3 class="text-2xl font-semibold mb-2">Features</h3>
+                        <ul class="list-disc list-inside text-left">
+                            <li>Geolocation-based check-in/check-out</li>
+                            <li>Custom reports and analytics</li>
+                            <li>HR system integrations (BambooHR, SAP)</li>
+                            <li>Subscription plans: Basic ($50/month), Premium ($200/month)</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-2xl font-semibold mb-2">Pricing</h3>
+                        <p class="text-left">Basic: 50 users - $50/month</p>
+                        <p class="text-left">Premium: Unlimited + Analytics - $200/month</p>
+                        <div class="mt-4 text-left">
+                            <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('privacy')">Privacy Policy</a> |
+                            <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('terms')">Terms of Service</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="login-section" class="p-8 max-w-md mx-auto">
+            <h2 class="text-3xl font-bold mb-6 text-center">Login to Your Account</h2>
+            <form id="login-form" class="space-y-6">
+                <input type="email" id="login-email" placeholder="Enter Your Email" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                <input type="password" id="login-password" placeholder="Enter Your Password" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                <button type="submit" class="w-full btn-primary p-4 rounded-lg relative font-bold text-lg">
+                    Login Now
+                    <div id="login-spinner" class="spinner absolute right-4 top-1/2 -translate-y-1/2"></div>
+                </button>
+            </form>
+            <p class="mt-6 text-center">Forgot password? <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline">Reset Password</a></p>
+            <p class="text-center">Don't have an account? <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('signup-section')">Sign Up Here</a></p>
+        </section>
+        <section id="signup-section" class="hidden p-8 max-w-md mx-auto animate-in">
+            <h2 class="text-3xl font-bold mb-6 text-center">Create Your Account</h2>
+            <form id="signup-form" class="space-y-6">
+                <input type="email" id="signup-email" placeholder="Enter Your Email" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                <input type="password" id="signup-password" placeholder="Choose a Password" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                <select id="signup-role" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                    <option value="">Select Your Role</option>
+                    <option value="employee">Employee</option>
+                    <option value="manager">Manager</option>
+                    <option value="admin">Admin</option>
+                    <option value="super_admin">Super Admin</option>
+                </select>
+                <input type="text" id="signup-company" placeholder="Enter Company Name" class="w-full p-4 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:bg-gray-700 dark:text-white" required>
+                <button type="submit" class="w-full btn-primary p-4 rounded-lg relative font-bold text-lg">
+                    Create Account Now
+                    <div id="signup-spinner" class="spinner absolute right-4 top-1/2 -translate-y-1/2"></div>
+                </button>
+            </form>
+            <p class="mt-6 text-center">Already have an account? <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('login-section')">Login Here</a></p>
+        </section>
+        <section id="dashboard" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Dashboard</h2>
+            <p class="text-lg">Welcome, <span id="user-name"></span>! Role: <span id="user-role"></span></p>
+            <div class="flex space-x-4 my-4">
+                <button onclick="checkIn()" class="btn-success px-4 py-2 rounded-lg relative font-medium">
+                    Check In Now
+                    <div id="checkin-spinner" class="spinner inline-block ml-2"></div>
+                </button>
+                <button onclick="checkOut()" class="btn-danger px-4 py-2 rounded-lg relative font-medium">
+                    Check Out Now
+                    <div id="checkout-spinner" class="spinner inline-block ml-2"></div>
+                </button>
+            </div>
+            <p id="status" class="text-green-600 font-bold"></p>
+            <h3 class="text-xl mt-6 font-semibold">Quick Stats</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="card">
+                    <p>Hours This Week: <span id="hours-this-week">0</span></p>
+                </div>
+                <div class="card">
+                    <p>Last Check-In: <span id="last-checkin">Not Available</span></p>
+                </div>
+            </div>
+            <h3 class="text-xl mt-6 font-semibold">Attendance Logs</h3>
+            <table class="bg-white dark:bg-gray-800">
+                <thead>
+                    <tr class="table-header">
+                        <th class="p-3">Action</th>
+                        <th class="p-3">Time</th>
+                        <th class="p-3">Location</th>
+                        <th class="p-3">Hours</th>
+                    </tr>
+                </thead>
+                <tbody id="personal-logs"></tbody>
+            </table>
+            <div id="calendar" class="mt-6 card">Calendar Placeholder (Use FullCalendar in production)</div>
+        </section>
+        <section id="reports" class="hidden p-8 max-w-5xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Reports</h2>
+            <div class="card mb-6">
+                <h3 class="text-xl font-semibold mb-4">Summary</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <p>Total Hours: <span id="total-hours">0</span></p>
+                    <p>Attendance Rate: <span id="attendance-rate">0%</span></p>
+                    <p>Active Users: <span id="active-users">0</span></p>
+                </div>
+            </div>
+            <form id="reports-filter" class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+                <input type="date" id="report-start" class="p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <input type="date" id="report-end" class="p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <select id="report-dept" class="p-3 border rounded dark:bg-gray-700 dark:text-white">
+                    <option value="">All Departments</option>
+                    <option value="HR">HR</option>
+                    <option value="IT">IT</option>
+                </select>
+                <select id="report-user" class="p-3 border rounded dark:bg-gray-700 dark:text-white">
+                    <option value="">All Users</option>
+                </select>
+                <button type="button" onclick="filterReports()" class="btn-primary px-4 py-2 rounded-lg font-medium">Apply Filter</button>
+            </form>
+            <div class="flex space-x-4 mb-6">
+                <select id="sort-reports" class="p-3 border rounded dark:bg-gray-700 dark:text-white">
+                    <option value="date-desc">Sort by Date (Newest)</option>
+                    <option value="date-asc">Sort by Date (Oldest)</option>
+                    <option value="user">Sort by User</option>
+                    <option value="action">Sort by Action</option>
+                </select>
+                <button onclick="filterReports()" class="btn-primary px-4 py-2 rounded-lg font-medium">Apply Sort</button>
+            </div>
+            <div class="chart-container">
+                <canvas id="attendance-chart"></canvas>
+            </div>
+            <table class="bg-white dark:bg-gray-800">
+                <thead>
+                    <tr class="table-header">
+                        <th class="p-3">User</th>
+                        <th class="p-3">Action</th>
+                        <th class="p-3">Time</th>
+                        <th class="p-3">Location</th>
+                        <th class="p-3">Hours</th>
+                    </tr>
+                </thead>
+                <tbody id="reports-table"></tbody>
+            </table>
+            <div class="mt-6 flex space-x-4">
+                <button onclick="exportCSV()" class="btn-primary px-4 py-2 rounded-lg font-medium">Export to CSV</button>
+                <button onclick="exportPDF()" class="btn-primary px-4 py-2 rounded-lg font-medium">Export to PDF</button>
+                <button onclick="downloadFilteredReports()" class="btn-primary px-4 py-2 rounded-lg font-medium">Download Filtered Report</button>
+            </div>
+        </section>
+        <section id="vacations" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Vacation Management</h2>
+            <div id="vacation-employee-section" class="mb-8">
+                <h3 class="text-xl font-semibold mb-4">Request a Vacation</h3>
+                <form id="vacation-request-form" class="space-y-4">
+                    <input type="date" id="vacation-start" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required>
+                    <input type="date" id="vacation-end" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required>
+                    <textarea id="vacation-reason" placeholder="Enter Reason for Vacation" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required></textarea>
+                    <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium">Submit Vacation Request</button>
+                </form>
+            </div>
+            <div id="vacation-admin-section" class="hidden">
+                <h3 class="text-xl font-semibold mb-4">Vacation Requests</h3>
+                <table class="bg-white dark:bg-gray-800">
+                    <thead>
+                        <tr class="table-header">
+                            <th class="p-3">User</th>
+                            <th class="p-3">Start Date</th>
+                            <th class="p-3">End Date</th>
+                            <th class="p-3">Reason</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vacation-requests-table"></tbody>
+                </table>
+            </div>
+            <div class="mt-6">
+                <h3 class="text-xl font-semibold mb-4">My Vacation Requests</h3>
+                <table class="bg-white dark:bg-gray-800">
+                    <thead>
+                        <tr class="table-header">
+                            <th class="p-3">Start Date</th>
+                            <th class="p-3">End Date</th>
+                            <th class="p-3">Reason</th>
+                            <th class="p-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-vacation-requests"></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="complaints" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Complaints Management</h2>
+            <div id="complaint-employee-section" class="mb-8">
+                <h3 class="text-xl font-semibold mb-4">Submit a Complaint</h3>
+                <form id="complaint-submit-form" class="space-y-4">
+                    <textarea id="complaint-description" placeholder="Describe Your Complaint in Detail" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white h-32" required></textarea>
+                    <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium">Submit Complaint</button>
+                </form>
+            </div>
+            <div id="complaint-admin-section" class="hidden">
+                <h3 class="text-xl font-semibold mb-4">Complaints List</h3>
+                <table class="bg-white dark:bg-gray-800">
+                    <thead>
+                        <tr class="table-header">
+                            <th class="p-3">User</th>
+                            <th class="p-3">Description</th>
+                            <th class="p-3">Date</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="complaints-table"></tbody>
+                </table>
+                <div class="mt-6">
+                    <button onclick="generateComplaintsReport()" class="btn-primary px-4 py-2 rounded-lg font-medium">Generate Complaints Report</button>
+                </div>
+            </div>
+            <div class="mt-6">
+                <h3 class="text-xl font-semibold mb-4">My Complaints</h3>
+                <table class="bg-white dark:bg-gray-800">
+                    <thead>
+                        <tr class="table-header">
+                            <th class="p-3">Description</th>
+                            <th class="p-3">Date</th>
+                            <th class="p-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-complaints"></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="user-management" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">User Management</h2>
+            <form id="add-user-form" class="space-y-4 mb-6">
+                <input type="email" id="add-email" placeholder="Enter User Email" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required>
+                <input type="password" id="add-password" placeholder="Set User Password" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required>
+                <select id="add-role" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white" required>
+                    <option value="employee">Employee</option>
+                    <option value="manager">Manager</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <input type="text" id="add-dept" placeholder="Enter Department (Optional)" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium">Add New User</button>
+            </form>
+            <table class="bg-white dark:bg-gray-800">
+                <thead>
+                    <tr class="table-header">
+                        <th class="p-3">Email</th>
+                        <th class="p-3">Role</th>
+                        <th class="p-3">Department</th>
+                        <th class="p-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table"></tbody>
+            </table>
+            <button onclick="bulkImport()" class="mt-4 btn-primary px-4 py-2 rounded-lg font-medium">Bulk Import Users from CSV</button>
+        </section>
+        <section id="settings" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Settings</h2>
+            <h3 class="text-xl font-semibold">Personal Settings</h3>
+            <form id="update-profile" class="space-y-4 mb-6">
+                <input type="password" id="new-password" placeholder="Enter New Password" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <button type="submit" class="btn-primary px-4 py-2 rounded-lg font-medium">Update Password</button>
+            </form>
+            <h3 class="text-xl font-semibold">Company Settings</h3>
+            <form id="company-settings" class="space-y-4">
+                <input type="text" id="geofence" placeholder="Geofence (Latitude, Longitude)" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <select id="timezone" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                    <option>UTC</option>
+                    <option>EST</option>
+                    <option>GMT+2</option>
+                </select>
+                <input type="number" id="alert-threshold" placeholder="Late Alert Threshold (minutes)" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <button type="button" onclick="saveCompanySettings()" class="btn-primary px-4 py-2 rounded-lg font-medium">Save Company Settings</button>
+            </form>
+        </section>
+        <section id="integrations" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Integrations</h2>
+            <form class="space-y-4">
+                <input type="text" id="api-key" placeholder="Enter HR API Key (BambooHR/SAP)" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <div class="flex space-x-4">
+                    <button type="button" onclick="connectHR()" class="btn-primary px-4 py-2 rounded-lg font-medium">Connect HR System</button>
+                    <button type="button" onclick="testConnection()" class="btn-secondary px-4 py-2 rounded-lg font-medium">Test Connection</button>
+                </div>
+            </form>
+            <p class="mt-4">Status: <span id="integration-status">Not Connected</span></p>
+        </section>
+        <section id="subscription" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Subscription</h2>
+            <p>Current Plan: <span id="current-plan">Basic</span></p>
+            <button onclick="upgradeSubscription()" class="btn-success px-4 py-2 rounded-lg font-medium">Upgrade to Premium Plan</button>
+            <form id="payment-form" class="space-y-4 mt-4">
+                <input type="text" placeholder="Enter Card Number (Mock)" class="w-full p-3 border rounded dark:bg-gray-700 dark:text-white">
+                <button type="button" onclick="processPayment()" class="btn-primary px-4 py-2 rounded-lg font-medium">Process Payment with Stripe</button>
+            </form>
+        </section>
+        <section id="privacy" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Privacy Policy</h2>
+            <p>GDPR compliant. Location data encrypted. User consent required for geolocation.</p>
+        </section>
+        <section id="terms" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">Terms of Service</h2>
+            <p>Use responsibly. SaaS model for businesses.</p>
+        </section>
+        <section id="error-404" class="hidden p-8 max-w-4xl mx-auto animate-in">
+            <h2 class="text-2xl font-bold mb-4">404 - Page Not Found</h2>
+            <p>Back to <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('home')">Home</a></p>
+        </section>
+    </main>
+    <button id="dark-mode-toggle" class="fixed bottom-4 right-4 bg-emerald-600 text-white p-3 rounded-full shadow-lg hover:bg-emerald-700" onclick="toggleDarkMode()">🌙</button>
+    <footer class="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 p-4 text-center">
+        &copy; 2025 Attendance Pro | <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('privacy')">Privacy Policy</a> |
+        <a href="#" class="text-emerald-600 dark:text-emerald-400 hover:underline" onclick="showSection('terms')">Terms of Service</a>
+    </footer>
+    <script>
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('users')) || [
+            { id: 1, email: 'admin@test.com', password: 'password123', role: 'super_admin', company: 'TestCorp', department: '' }
+        ];
+        let logs = JSON.parse(localStorage.getItem('logs')) || [
+            { user_id: 1, action: 'check-in', latitude: 30.123, longitude: 31.456, timestamp: '2025-08-14T09:00:00Z', hours_worked: null },
+            { user_id: 1, action: 'check-out', latitude: 30.123, longitude: 31.456, timestamp: '2025-08-14T17:00:00Z', hours_worked: 8 }
+        ];
+        let vacations = JSON.parse(localStorage.getItem('vacations')) || [];
+        let complaints = JSON.parse(localStorage.getItem('complaints')) || [];
+        let companySettings = JSON.parse(localStorage.getItem('companySettings')) || {
+            geofence: '30.123,31.456',
+            timezone: 'GMT+2',
+            alertThreshold: 15,
+            subscription: 'Basic'
+        };
+        // Initialize dark mode
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark');
+            document.getElementById('dark-mode-toggle').textContent = '☀️';
+        }
+        // GSAP animations
+        function animateSection(section) {
+            gsap.from(section, { opacity: 0, y: 50, duration: 0.8, ease: 'power3.out' });
+            gsap.from(section.querySelectorAll('h2, h3, p, button, .card, form, table'), {
+                opacity: 0,
+                y: 20,
+                duration: 0.6,
+                stagger: 0.1,
+                ease: 'power2.out',
+                delay: 0.2
+            });
+        }
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = document.getElementById('toggle-sidebar');
+            const mainContent = document.querySelector('.main-content');
+            const isVisible = sidebar.classList.contains('visible');
+            if (isVisible) {
+                gsap.to(sidebar, {
+                    x: '-100%',
+                    scale: 0.95,
+                    duration: 0.4,
+                    ease: 'power3.in',
+                    onComplete: () => sidebar.classList.remove('visible')
+                });
+                gsap.to(mainContent, { marginLeft: 0, duration: 0.4, ease: 'power3.in' });
+                gsap.to(toggleBtn, { rotation: 0, scale: 1, duration: 0.3, ease: 'power3.out' });
+                toggleBtn.textContent = '≡';
+            } else {
+                sidebar.classList.add('visible');
+                gsap.fromTo(sidebar,
+                    { x: '-100%', scale: 0.95, opacity: 0 },
+                    { x: 0, scale: 1, opacity: 1, duration: 0.4, ease: 'power3.out' }
+                );
+                gsap.to(mainContent, { marginLeft: 280, duration: 0.4, ease: 'power3.out' });
+                gsap.to(toggleBtn, { rotation: 90, scale: 1.1, duration: 0.3, ease: 'power3.out' });
+                toggleBtn.textContent = '×';
+                // Animate sidebar buttons
+                gsap.from('#sidebar button', {
+                    opacity: 0,
+                    x: -20,
+                    scale: 0.9,
+                    duration: 0.4,
+                    stagger: 0.08,
+                    ease: 'power2.out',
+                    delay: 0.1
+                });
+            }
+        }
+        // On-page notifications
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.remove('hidden');
+            gsap.fromTo(notification,
+                { opacity: 0, y: -20 },
+                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', onComplete: () => {
+                    setTimeout(() => {
+                        gsap.to(notification, {
+                            opacity: 0,
+                            y: -20,
+                            duration: 0.5,
+                            ease: 'power3.in',
+                            onComplete: () => notification.classList.add('hidden')
+                        });
+                    }, 3000);
+                }
+            });
+        }
+        function showSection(sectionId) {
+            document.querySelectorAll('section').forEach(s => {
+                s.classList.add('hidden');
+                s.classList.remove('animate-in');
+            });
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.classList.remove('hidden');
+                animateSection(target);
+            } else {
+                document.getElementById('error-404').classList.remove('hidden');
+                animateSection(document.getElementById('error-404'));
+            }
+            const isAuthPage = ['login-section', 'signup-section', 'home'].includes(sectionId);
+            document.getElementById('sidebar').classList.toggle('hidden', isAuthPage);
+            document.getElementById('toggle-sidebar').classList.toggle('hidden', isAuthPage);
+            if (!isAuthPage && !document.getElementById('sidebar').classList.contains('visible')) {
+                toggleSidebar();
+            }
+            if (currentUser) {
+                if (sectionId === 'reports' && ['manager', 'admin', 'super_admin'].includes(currentUser.role)) {
+                    populateUserFilter();
+                    loadReports();
+                }
+                if (sectionId === 'vacations') {
+                    loadMyVacationRequests();
+                    if (['admin', 'super_admin'].includes(currentUser.role)) {
+                        document.getElementById('vacation-admin-section').classList.remove('hidden');
+                        loadVacationRequests();
+                    } else {
+                        document.getElementById('vacation-admin-section').classList.add('hidden');
+                    }
+                }
+                if (sectionId === 'complaints') {
+                    loadMyComplaints();
+                    if (['admin', 'super_admin'].includes(currentUser.role)) {
+                        document.getElementById('complaint-admin-section').classList.remove('hidden');
+                        loadComplaints();
+                    } else {
+                        document.getElementById('complaint-admin-section').classList.add('hidden');
+                    }
+                }
+                if (sectionId === 'user-management' && ['admin', 'super_admin'].includes(currentUser.role)) {
+                    loadUsers();
+                }
+            }
+        }
+        function showSpinner(id) {
+            document.getElementById(id).style.display = 'block';
+        }
+        function hideSpinner(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        // Login
+        document.getElementById('login-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            showSpinner('login-spinner');
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            if (!email || !password) {
+                showNotification('Please enter email and password', 'error');
+                hideSpinner('login-spinner');
+                return;
+            }
+            setTimeout(() => {
+                const user = users.find(u => u.email === email && u.password === password);
+                if (user) {
+                    currentUser = user;
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+                    document.getElementById('user-name').textContent = user.email;
+                    document.getElementById('user-role').textContent = user.role;
+                    document.getElementById('current-plan').textContent = companySettings.subscription;
+                    loadPersonalLogs();
+                    calculateStats();
+                    if (['manager', 'admin', 'super_admin'].includes(user.role)) {
+                        loadReports();
+                    }
+                    if (['admin', 'super_admin'].includes(user.role)) {
+                        loadUsers();
+                    }
+                    showSection('dashboard');
+                    showNotification('Login successful! Welcome back.', 'success');
+                } else {
+                    showNotification('Invalid email or password. Please try again.', 'error');
+                }
+                hideSpinner('login-spinner');
+            }, 1000);
+        });
+        // Signup
+        document.getElementById('signup-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            showSpinner('signup-spinner');
+            const email = document.getElementById('signup-email').value.trim();
+            const password = document.getElementById('signup-password').value;
+            const role = document.getElementById('signup-role').value;
+            const company = document.getElementById('signup-company').value.trim();
+            if (!email || !password || !role || !company) {
+                showNotification('Please fill all fields', 'error');
+                hideSpinner('signup-spinner');
+                return;
+            }
+            if (password.length < 6) {
+                showNotification('Password must be at least 6 characters', 'error');
+                hideSpinner('signup-spinner');
+                return;
+            }
+            setTimeout(() => {
+                if (users.find(u => u.email === email)) {
+                    showNotification('Email already exists. Please use another.', 'error');
+                } else {
+                    const newUser = { id: users.length + 1, email, password, role, company, department: '' };
+                    users.push(newUser);
+                    localStorage.setItem('users', JSON.stringify(users));
+                    showNotification('Account created successfully! Please log in.', 'success');
+                    showSection('login-section');
+                }
+                hideSpinner('signup-spinner');
+            }, 1000);
+        });
+        // Logout
+        function logout() {
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            showSection('home');
+            showNotification('You have been logged out successfully.', 'success');
+        }
+        // Check In
+        function checkIn() {
+            if (!navigator.geolocation) {
+                showNotification('Geolocation is not supported by your browser. Using fallback location.', 'error');
+            }
+            showSpinner('checkin-spinner');
+            getLocation(pos => {
+                const log = {
+                    user_id: currentUser.id,
+                    action: 'check-in',
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude,
+                    timestamp: new Date().toISOString(),
+                    hours_worked: null
+                };
+                logs.push(log);
+                localStorage.setItem('logs', JSON.stringify(logs));
+                document.getElementById('status').textContent = `Checked in at ${new Date().toLocaleString()}`;
+                loadPersonalLogs();
+                calculateStats();
+                showNotification(`Checked in successfully at (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`, 'success');
+                hideSpinner('checkin-spinner');
+            });
+        }
+        // Check Out
+        function checkOut() {
+            showSpinner('checkout-spinner');
+            getLocation(pos => {
+                const lastCheckIn = logs.filter(l => l.user_id === currentUser.id && l.action === 'check-in')
+                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+                let hoursWorked = null;
+                if (lastCheckIn) {
+                    hoursWorked = (new Date() - new Date(lastCheckIn.timestamp)) / (1000 * 60 * 60);
+                } else {
+                    showNotification('No recent check-in found. Hours worked cannot be calculated.', 'error');
+                }
+                const log = {
+                    user_id: currentUser.id,
+                    action: 'check-out',
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude,
+                    timestamp: new Date().toISOString(),
+                    hours_worked: hoursWorked ? hoursWorked.toFixed(2) : null
+                };
+                logs.push(log);
+                localStorage.setItem('logs', JSON.stringify(logs));
+                document.getElementById('status').textContent = `Checked out at ${new Date().toLocaleString()}`;
+                loadPersonalLogs();
+                calculateStats();
+                showNotification(`Checked out successfully at (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`, 'success');
+                hideSpinner('checkout-spinner');
+            });
+        }
+        function getLocation(callback) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    callback,
+                    (error) => {
+                        showNotification(`Geolocation error: ${error.message}. Using fallback location.`, 'error');
+                        callback({ coords: { latitude: 30.123, longitude: 31.456 } });
+                    },
+                    { timeout: 10000, enableHighAccuracy: true }
+                );
+            } else {
+                callback({ coords: { latitude: 30.123, longitude: 31.456 } });
+            }
+        }
+        // Load personal logs
+        function loadPersonalLogs() {
+            const tbody = document.getElementById('personal-logs');
+            tbody.innerHTML = '';
+            const userLogs = logs.filter(l => l.user_id === currentUser.id);
+            if (userLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center">No logs available yet.</td></tr>';
+            } else {
+                userLogs.forEach(log => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${log.action}</td><td class="p-3">${new Date(log.timestamp).toLocaleString()}</td><td class="p-3">${log.latitude.toFixed(3)}, ${log.longitude.toFixed(3)}</td><td class="p-3">${log.hours_worked || 'N/A'}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        // Calculate stats
+        function calculateStats() {
+            const weekStart = new Date();
+            weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+            weekStart.setHours(0, 0, 0, 0);
+            const userLogs = logs.filter(l => l.user_id === currentUser.id && new Date(l.timestamp) >= weekStart);
+            const hoursThisWeek = userLogs.reduce((sum, log) => sum + (parseFloat(log.hours_worked) || 0), 0);
+            const lastCheckIn = userLogs.find(l => l.action === 'check-in')?.timestamp;
+            document.getElementById('hours-this-week').textContent = hoursThisWeek.toFixed(2);
+            document.getElementById('last-checkin').textContent = lastCheckIn ? new Date(lastCheckIn).toLocaleString() : 'Not Available';
+        }
+        // Populate user filter for reports
+        function populateUserFilter() {
+            const userSelect = document.getElementById('report-user');
+            userSelect.innerHTML = '<option value="">All Users</option>';
+            users.filter(u => u.company === currentUser.company).forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = user.email;
+                userSelect.appendChild(option);
+            });
+        }
+        // Load reports
+        function loadReports(filteredLogs = null) {
+            if (!['manager', 'admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to view reports.', 'error');
+                return;
+            }
+            const displayLogs = filteredLogs || logs.filter(l => users.find(u => u.id === l.user_id)?.company === currentUser.company);
+            const tbody = document.getElementById('reports-table');
+            tbody.innerHTML = '';
+            if (displayLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center">No reports available.</td></tr>';
+            } else {
+                displayLogs.forEach(log => {
+                    const user = users.find(u => u.id === log.user_id);
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${user ? user.email : 'Unknown User'}</td><td class="p-3">${log.action}</td><td class="p-3">${new Date(log.timestamp).toLocaleString()}</td><td class="p-3">${log.latitude.toFixed(3)}, ${log.longitude.toFixed(3)}</td><td class="p-3">${log.hours_worked || 'N/A'}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+            updateReportSummary(displayLogs);
+            drawChart(displayLogs);
+        }
+        // Update report summary
+        function updateReportSummary(logs) {
+            const totalHours = logs.reduce((sum, log) => sum + (parseFloat(log.hours_worked) || 0), 0);
+            const userIds = [...new Set(logs.map(l => l.user_id))];
+            const activeUsers = userIds.length;
+            const checkIns = logs.filter(l => l.action === 'check-in').length;
+            const totalActions = logs.length;
+            const attendanceRate = totalActions > 0 ? ((checkIns / totalActions) * 100).toFixed(1) : 0;
+            document.getElementById('total-hours').textContent = totalHours.toFixed(2);
+            document.getElementById('attendance-rate').textContent = `${attendanceRate}%`;
+            document.getElementById('active-users').textContent = activeUsers;
+        }
+        // Filter and sort reports
+        function filterReports() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            const dept = document.getElementById('report-dept').value;
+            const userId = document.getElementById('report-user').value;
+            const sort = document.getElementById('sort-reports').value;
+            let filteredLogs = logs.filter(l => users.find(u => u.id === l.user_id)?.company === currentUser.company);
+            if (start) filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) >= new Date(start + 'T00:00:00Z'));
+            if (end) filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) <= new Date(end + 'T23:59:59Z'));
+            if (dept) filteredLogs = filteredLogs.filter(l => users.find(u => u.id === l.user_id)?.department === dept);
+            if (userId) filteredLogs = filteredLogs.filter(l => l.user_id === parseInt(userId));
+            if (sort === 'date-asc') {
+                filteredLogs.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            } else if (sort === 'date-desc') {
+                filteredLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            } else if (sort === 'user') {
+                filteredLogs.sort((a, b) => users.find(u => u.id === a.user_id)?.email.localeCompare(users.find(u => u.id === b.user_id)?.email));
+            } else if (sort === 'action') {
+                filteredLogs.sort((a, b) => a.action.localeCompare(b.action));
+            }
+            loadReports(filteredLogs);
+        }
+        // Download filtered reports
+        function downloadFilteredReports() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            const dept = document.getElementById('report-dept').value;
+            const userId = document.getElementById('report-user').value;
+            let filteredLogs = logs.filter(l => users.find(u => u.id === l.user_id)?.company === currentUser.company);
+            if (start) filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) >= new Date(start + 'T00:00:00Z'));
+            if (end) filteredLogs = filteredLogs.filter(l => new Date(l.timestamp) <= new Date(end + 'T23:59:59Z'));
+            if (dept) filteredLogs = filteredLogs.filter(l => users.find(u => u.id === l.user_id)?.department === dept);
+            if (userId) filteredLogs = filteredLogs.filter(l => l.user_id === parseInt(userId));
+            let csv = 'User,Action,Time,Latitude,Longitude,Hours Worked\n';
+            filteredLogs.forEach(log => {
+                const user = users.find(u => u.id === log.user_id);
+                csv += `${user ? user.email : 'Unknown'},${log.action},${new Date(log.timestamp).toLocaleString()},${log.latitude},${log.longitude},${log.hours_worked || 'N/A'}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'filtered-attendance-reports.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showNotification('Filtered report downloaded successfully.', 'success');
+        }
+        // Chart
+        let chart;
+        function drawChart(logs) {
+            const ctx = document.getElementById('attendance-chart').getContext('2d');
+            if (chart) chart.destroy();
+            const dates = [...new Set(logs.map(l => new Date(l.timestamp).toLocaleDateString()))].sort();
+            const hoursByDate = dates.map(d => {
+                return logs.filter(l => new Date(l.timestamp).toLocaleDateString() === d)
+                    .reduce((sum, l) => sum + (parseFloat(l.hours_worked) || 0), 0);
+            });
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Work Hours',
+                        data: hoursByDate,
+                        backgroundColor: 'rgba(5, 150, 105, 0.5)',
+                        borderColor: 'rgba(5, 150, 105, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Hours Worked',
+                                font: { family: 'Inter', size: 14 }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date',
+                                font: { family: 'Inter', size: 14 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                font: { family: 'Inter', size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1f2937',
+                            titleFont: { family: 'Inter' },
+                            bodyFont: { family: 'Inter' }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+        // Export CSV
+        function exportCSV() {
+            if (!['manager', 'admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to export reports.', 'error');
+                return;
+            }
+            let csv = 'User,Action,Time,Latitude,Longitude,Hours Worked\n';
+            logs.filter(l => users.find(u => u.id === l.user_id)?.company === currentUser.company).forEach(log => {
+                const user = users.find(u => u.id === log.user_id);
+                csv += `${user ? user.email : 'Unknown'},${log.action},${new Date(log.timestamp).toLocaleString()},${log.latitude},${log.longitude},${log.hours_worked || 'N/A'}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'attendance-reports.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showNotification('CSV report exported successfully.', 'success');
+        }
+        // Export PDF (mock - add jsPDF in production)
+        function exportPDF() {
+            showNotification('PDF export is a mock. Integrate jsPDF library for full functionality in production.', 'error');
+            // In production: Use jsPDF to generate PDF from table or data
+        }
+        // Vacation System
+        document.getElementById('vacation-request-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const start = document.getElementById('vacation-start').value;
+            const end = document.getElementById('vacation-end').value;
+            const reason = document.getElementById('vacation-reason').value.trim();
+            if (!start || !end || !reason) {
+                showNotification('Please fill all vacation fields.', 'error');
+                return;
+            }
+            if (new Date(start) > new Date(end)) {
+                showNotification('Start date cannot be after end date.', 'error');
+                return;
+            }
+            const vacation = {
+                id: vacations.length + 1,
+                user_id: currentUser.id,
+                start,
+                end,
+                reason,
+                status: 'pending',
+                timestamp: new Date().toISOString()
+            };
+            vacations.push(vacation);
+            localStorage.setItem('vacations', JSON.stringify(vacations));
+            showNotification('Vacation request submitted successfully.', 'success');
+            loadMyVacationRequests();
+            if (['admin', 'super_admin'].includes(currentUser.role)) {
+                loadVacationRequests();
+            }
+            document.getElementById('vacation-request-form').reset();
+        });
+        function loadMyVacationRequests() {
+            const tbody = document.getElementById('my-vacation-requests');
+            tbody.innerHTML = '';
+            const myVacations = vacations.filter(v => v.user_id === currentUser.id);
+            if (myVacations.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center">No vacation requests yet.</td></tr>';
+            } else {
+                myVacations.forEach(v => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${new Date(v.start).toLocaleDateString()}</td><td class="p-3">${new Date(v.end).toLocaleDateString()}</td><td class="p-3">${v.reason}</td><td class="p-3 status-${v.status.toLowerCase()}">${v.status.charAt(0).toUpperCase() + v.status.slice(1)}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        function loadVacationRequests() {
+            const tbody = document.getElementById('vacation-requests-table');
+            tbody.innerHTML = '';
+            const companyVacations = vacations.filter(v => users.find(u => u.id === v.user_id)?.company === currentUser.company);
+            if (companyVacations.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-3 text-center">No vacation requests available.</td></tr>';
+            } else {
+                companyVacations.forEach(v => {
+                    const user = users.find(u => u.id === v.user_id);
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${user ? user.email : 'Unknown'}</td><td class="p-3">${new Date(v.start).toLocaleDateString()}</td><td class="p-3">${new Date(v.end).toLocaleDateString()}</td><td class="p-3">${v.reason}</td><td class="p-3 status-${v.status.toLowerCase()}">${v.status.charAt(0).toUpperCase() + v.status.slice(1)}</td><td class="p-3">` +
+                        (v.status === 'pending' ? `<button class="btn-success px-2 py-1 rounded-lg font-medium mr-2" onclick="approveVacation(${v.id})">Approve</button><button class="btn-danger px-2 py-1 rounded-lg font-medium" onclick="rejectVacation(${v.id})">Reject</button>` : '') + `</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        function approveVacation(id) {
+            const vacation = vacations.find(v => v.id === id);
+            if (vacation) {
+                vacation.status = 'approved';
+                localStorage.setItem('vacations', JSON.stringify(vacations));
+                loadVacationRequests();
+                loadMyVacationRequests();
+                showNotification('Vacation request approved successfully.', 'success');
+            } else {
+                showNotification('Vacation request not found.', 'error');
+            }
+        }
+        function rejectVacation(id) {
+            const vacation = vacations.find(v => v.id === id);
+            if (vacation) {
+                vacation.status = 'rejected';
+                localStorage.setItem('vacations', JSON.stringify(vacations));
+                loadVacationRequests();
+                loadMyVacationRequests();
+                showNotification('Vacation request rejected successfully.', 'success');
+            } else {
+                showNotification('Vacation request not found.', 'error');
+            }
+        }
+        // Complaints System
+        document.getElementById('complaint-submit-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const description = document.getElementById('complaint-description').value.trim();
+            if (!description) {
+                showNotification('Please describe your complaint.', 'error');
+                return;
+            }
+            const complaint = {
+                id: complaints.length + 1,
+                user_id: currentUser.id,
+                description,
+                status: 'open',
+                timestamp: new Date().toISOString()
+            };
+            complaints.push(complaint);
+            localStorage.setItem('complaints', JSON.stringify(complaints));
+            showNotification('Complaint submitted successfully.', 'success');
+            loadMyComplaints();
+            if (['admin', 'super_admin'].includes(currentUser.role)) {
+                loadComplaints();
+            }
+            document.getElementById('complaint-submit-form').reset();
+        });
+        function loadMyComplaints() {
+            const tbody = document.getElementById('my-complaints');
+            tbody.innerHTML = '';
+            const myComplaints = complaints.filter(c => c.user_id === currentUser.id);
+            if (myComplaints.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-3 text-center">No complaints submitted yet.</td></tr>';
+            } else {
+                myComplaints.forEach(c => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${c.description}</td><td class="p-3">${new Date(c.timestamp).toLocaleString()}</td><td class="p-3 status-${c.status.toLowerCase()}">${c.status.charAt(0).toUpperCase() + c.status.slice(1)}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        function loadComplaints() {
+            const tbody = document.getElementById('complaints-table');
+            tbody.innerHTML = '';
+            const companyComplaints = complaints.filter(c => users.find(u => u.id === c.user_id)?.company === currentUser.company);
+            if (companyComplaints.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center">No complaints available.</td></tr>';
+            } else {
+                companyComplaints.forEach(c => {
+                    const user = users.find(u => u.id === c.user_id);
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${user ? user.email : 'Unknown'}</td><td class="p-3">${c.description}</td><td class="p-3">${new Date(c.timestamp).toLocaleString()}</td><td class="p-3 status-${c.status.toLowerCase()}">${c.status.charAt(0).toUpperCase() + c.status.slice(1)}</td><td class="p-3">` +
+                        (c.status === 'open' ? `<button class="btn-success px-2 py-1 rounded-lg font-medium" onclick="resolveComplaint(${c.id})">Resolve</button>` : '') + `</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        function resolveComplaint(id) {
+            const complaint = complaints.find(c => c.id === id);
+            if (complaint) {
+                complaint.status = 'resolved';
+                localStorage.setItem('complaints', JSON.stringify(complaints));
+                loadComplaints();
+                loadMyComplaints();
+                showNotification('Complaint resolved successfully.', 'success');
+            } else {
+                showNotification('Complaint not found.', 'error');
+            }
+        }
+        function generateComplaintsReport() {
+            let csv = 'User,Description,Date,Status\n';
+            complaints.filter(c => users.find(u => u.id === c.user_id)?.company === currentUser.company).forEach(c => {
+                const user = users.find(u => u.id === c.user_id);
+                csv += `${user ? user.email : 'Unknown'},"${c.description.replace(/"/g, '""')}",${new Date(c.timestamp).toLocaleString()},${c.status}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'complaints-report.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showNotification('Complaints report generated and downloaded.', 'success');
+        }
+        // User Management
+        document.getElementById('add-user-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!['admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to add users.', 'error');
+                return;
+            }
+            const email = document.getElementById('add-email').value.trim();
+            const password = document.getElementById('add-password').value;
+            const role = document.getElementById('add-role').value;
+            const dept = document.getElementById('add-dept').value.trim();
+            if (!email || !password || !role) {
+                showNotification('Please fill all required fields.', 'error');
+                return;
+            }
+            if (password.length < 6) {
+                showNotification('Password must be at least 6 characters.', 'error');
+                return;
+            }
+            if (users.find(u => u.email === email)) {
+                showNotification('Email already exists. Please use another.', 'error');
+                return;
+            }
+            users.push({ id: users.length + 1, email, password, role, company: currentUser.company, department: dept });
+            localStorage.setItem('users', JSON.stringify(users));
+            loadUsers();
+            showNotification('New user added successfully.', 'success');
+            document.getElementById('add-user-form').reset();
+        });
+        function loadUsers() {
+            if (!['admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to view users.', 'error');
+                return;
+            }
+            const tbody = document.getElementById('users-table');
+            tbody.innerHTML = '';
+            const companyUsers = users.filter(u => u.company === currentUser.company);
+            if (companyUsers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center">No users available.</td></tr>';
+            } else {
+                companyUsers.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'dark:bg-gray-800';
+                    tr.innerHTML = `<td class="p-3">${user.email}</td><td class="p-3">${user.role}</td><td class="p-3">${user.department || 'N/A'}</td><td class="p-3"><button class="btn-warning px-2 py-1 rounded-lg font-medium mr-2" onclick="editUser('${user.email}')">Edit User</button> <button class="btn-danger px-2 py-1 rounded-lg font-medium" onclick="deleteUser('${user.email}')">Delete User</button></td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        function editUser(email) {
+            showNotification(`Editing user ${email} - This is a mock. Implement full edit form in production.`, 'error');
+            // In production: Open a modal or form to edit user details
+        }
+        function deleteUser(email) {
+            if (!['admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to delete users.', 'error');
+                return;
+            }
+            if (confirm(`Are you sure you want to delete user ${email}?`)) {
+                users = users.filter(u => u.email !== email);
+                localStorage.setItem('users', JSON.stringify(users));
+                loadUsers();
+                showNotification('User deleted successfully.', 'success');
+            }
+        }
+        function bulkImport() {
+            showNotification('Bulk CSV import is a mock. Implement file upload and parsing in production.', 'error');
+            // In production: Add file input and parse CSV to add users
+        }
+        // Settings
+        document.getElementById('update-profile').addEventListener('submit', async e => {
+            e.preventDefault();
+            const password = document.getElementById('new-password').value;
+            if (!password) {
+                showNotification('Please enter a new password.', 'error');
+                return;
+            }
+            if (password.length < 6) {
+                showNotification('Password must be at least 6 characters.', 'error');
+                return;
+            }
+            const user = users.find(u => u.id === currentUser.id);
+            if (user) {
+                user.password = password;
+                localStorage.setItem('users', JSON.stringify(users));
+                showNotification('Password updated successfully.', 'success');
+                document.getElementById('update-profile').reset();
+            } else {
+                showNotification('User not found.', 'error');
+            }
+        });
+        function saveCompanySettings() {
+            const geofence = document.getElementById('geofence').value.trim();
+            const timezone = document.getElementById('timezone').value;
+            const alertThreshold = parseInt(document.getElementById('alert-threshold').value);
+            if (!geofence || !timezone || isNaN(alertThreshold) || alertThreshold < 0) {
+                showNotification('Please fill all fields correctly.', 'error');
+                return;
+            }
+            companySettings.geofence = geofence;
+            companySettings.timezone = timezone;
+            companySettings.alertThreshold = alertThreshold;
+            localStorage.setItem('companySettings', JSON.stringify(companySettings));
+            showNotification('Company settings saved successfully.', 'success');
+        }
+        // Integrations (mock)
+        function connectHR() {
+            if (!['admin', 'super_admin'].includes(currentUser.role)) {
+                showNotification('You are not authorized to manage integrations.', 'error');
+                return;
+            }
+            const apiKey = document.getElementById('api-key').value.trim();
+            if (!apiKey) {
+                showNotification('Please enter an API key.', 'error');
+                return;
+            }
+            document.getElementById('integration-status').textContent = 'Connected (Mock)';
+            showNotification('HR integration connected successfully (mock).', 'success');
+        }
+        function testConnection() {
+            showNotification('Connection test successful (mock).', 'success');
+        }
+        // Subscription
+        function upgradeSubscription() {
+            if (currentUser.role !== 'super_admin') {
+                showNotification('You are not authorized to upgrade subscription.', 'error');
+                return;
+            }
+            companySettings.subscription = 'Premium';
+            localStorage.setItem('companySettings', JSON.stringify(companySettings));
+            document.getElementById('current-plan').textContent = 'Premium';
+            showNotification('Subscription upgraded to Premium successfully (mock).', 'success');
+        }
+        function processPayment() {
+            showNotification('Payment processing is a mock. Integrate Stripe SDK in production.', 'error');
+            // In production: Use Stripe API to process payment
+        }
+        // Dark mode
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            document.getElementById('dark-mode-toggle').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('darkMode', isDark);
+            showNotification(`Dark mode ${isDark ? 'enabled' : 'disabled'}.`, 'success');
+        }
+        // PWA offline support (mock service worker)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').then(() => {
+                console.log('Service Worker registered successfully.');
+            }).catch(err => console.error('Service Worker registration failed:', err));
+        } else {
+            console.warn('Service Workers not supported.');
+        }
+        // Initial load
+        function init() {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('user-name').textContent = currentUser.email;
+                document.getElementById('user-role').textContent = currentUser.role;
+                document.getElementById('current-plan').textContent = companySettings.subscription;
+                loadPersonalLogs();
+                calculateStats();
+                if (['manager', 'admin', 'super_admin'].includes(currentUser.role)) {
+                    loadReports();
+                }
+                if (['admin', 'super_admin'].includes(currentUser.role)) {
+                    loadUsers();
+                }
+                showSection('dashboard');
+            } else {
+                showSection('home');
+            }
+        }
+        init();
+    </script>
+</body>
+</html>
